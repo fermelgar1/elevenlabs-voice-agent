@@ -1,3 +1,4 @@
+import asyncio
 import json
 import time
 from typing import Any
@@ -5,6 +6,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.deps import Container
 from app.errors import UnauthorizedError
 from app.security import sign_payload, verify_signature
 from tests.conftest import WEBHOOK_SECRET
@@ -29,11 +31,19 @@ def post_signed(client: TestClient, event: dict[str, Any], **sign_kwargs: Any) -
     return client.post("/webhooks/post-call", content=raw, headers={"ElevenLabs-Signature": header})
 
 
-def test_post_call_stores_once(client: TestClient) -> None:
+def test_post_call_stores_once(client: TestClient, container: Container) -> None:
     first = post_signed(client, EVENT)
     assert first.status_code == 200 and first.json() == {"ok": True, "handled": True, "duplicate": False}
     again = post_signed(client, EVENT)
     assert again.json()["duplicate"] is True
+
+    record = asyncio.run(container.calls.get("conv_abc"))
+    assert record is not None
+    assert (record.call_successful, record.summary, record.duration_secs) == (
+        "success",
+        "Agendó limpieza.",
+        74,
+    )
 
 
 def test_post_call_rejects_bad_signatures(client: TestClient) -> None:
