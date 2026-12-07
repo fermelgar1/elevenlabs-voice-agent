@@ -8,3 +8,7 @@ __pycache__/
 .env.*
 !.env.example
 .DS_Store
+var/
+*.db
+*.db-wal
+*.db-shm

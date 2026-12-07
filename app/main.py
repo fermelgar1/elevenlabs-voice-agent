@@ -4,7 +4,11 @@ import logging
 
 from fastapi import FastAPI
 
-from app.adapters.scheduling import InMemorySchedulingRepository
+from app.adapters.scheduling import (
+    InMemorySchedulingRepository,
+    SchedulingRepository,
+    SQLiteSchedulingRepository,
+)
 from app.config import Settings, get_settings
 from app.deps import Container
 from app.errors import install_error_handlers
@@ -13,12 +17,18 @@ from app.services.appointments import AppointmentService, load_clinic
 from app.services.calls import CallLog
 
 
+def build_repository(settings: Settings) -> SchedulingRepository:
+    if settings.storage_backend == "memory":
+        return InMemorySchedulingRepository()
+    return SQLiteSchedulingRepository(settings.database_path)
+
+
 def build_container(settings: Settings) -> Container:
     return Container(
         appointments=AppointmentService(
             clinic=load_clinic(settings.clinic_data_path),
             tz=settings.tz,
-            repo=InMemorySchedulingRepository(),
+            repo=build_repository(settings),
         ),
         calls=CallLog(),
     )

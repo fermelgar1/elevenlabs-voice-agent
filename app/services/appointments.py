@@ -6,7 +6,7 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from app.adapters.scheduling import InMemorySchedulingRepository, SchedulingRepository
+from app.adapters.scheduling import SchedulingRepository, new_appointment_id
 from app.errors import AppError, ConflictError, NotFoundError
 from app.models import (
     WEEKDAYS,
@@ -125,7 +125,7 @@ class AppointmentService:
             raise ConflictError("Ese horario ya no está disponible por anticipación mínima.", code="too_soon")
 
         appointment = Appointment(
-            id=InMemorySchedulingRepository.new_id(),
+            id=new_appointment_id(),
             patient_name=req.patient_name.strip(),
             phone=req.phone,
             service_id=service.id,

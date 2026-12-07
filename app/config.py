@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from pydantic import Field, SecretStr
@@ -21,6 +22,10 @@ class Settings(BaseSettings):
     elevenlabs_webhook_secret: SecretStr = SecretStr("")
     # Ventana aceptada para el timestamp de la firma (el SDK oficial usa 30 min).
     webhook_tolerance_secs: int = Field(default=30 * 60, ge=60)
+
+    # "sqlite" persiste en `database_path`; "memory" se borra al reiniciar (solo demos).
+    storage_backend: Literal["sqlite", "memory"] = "sqlite"
+    database_path: Path = Path("var/appointments.db")
 
     clinic_data_path: Path = Path("data/clinic.demo.json")
     clinic_timezone: str = "America/Mexico_City"

@@ -1,12 +1,21 @@
+import os
 from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 
 import pytest
+
+# `app.main` crea una app al importarse: que no toque disco durante los tests.
+os.environ.setdefault("STORAGE_BACKEND", "memory")
+
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from app.adapters.scheduling import InMemorySchedulingRepository
+from app.adapters.scheduling import (
+    InMemorySchedulingRepository,
+    SchedulingRepository,
+    SQLiteSchedulingRepository,
+)
 from app.config import Settings, get_settings
 from app.deps import Container
 from app.main import create_app
@@ -34,12 +43,20 @@ def now(settings: Settings) -> datetime:
     return datetime(2026, 12, 7, 8, 0, tzinfo=settings.tz)
 
 
+@pytest.fixture(params=["memory", "sqlite"])
+def repo(request: pytest.FixtureRequest, tmp_path: Path) -> SchedulingRepository:
+    """Los tests de endpoints corren contra ambos backends (mismo contrato)."""
+    if request.param == "memory":
+        return InMemorySchedulingRepository()
+    return SQLiteSchedulingRepository(tmp_path / "test.db")
+
+
 @pytest.fixture
-def container(settings: Settings, now: datetime) -> Container:
+def container(settings: Settings, now: datetime, repo: SchedulingRepository) -> Container:
     service = AppointmentService(
         clinic=load_clinic(settings.clinic_data_path),
         tz=settings.tz,
-        repo=InMemorySchedulingRepository(),
+        repo=repo,
         now=lambda: now,
     )
     return Container(appointments=service, calls=CallLog())
