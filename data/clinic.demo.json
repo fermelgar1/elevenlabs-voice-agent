@@ -1,0 +1,25 @@
+{
+  "_comment": "Datos DEMO (ficticios) para el prototipo. Reemplazar por los de una clínica real; no publicar precios sin confirmarlos.",
+  "name": "Clínica Dental Demo",
+  "address": "Dirección de ejemplo, Arandas, Jalisco",
+  "phone": "+52 000 000 0000",
+  "slot_step_minutes": 30,
+  "min_notice_minutes": 120,
+  "booking_horizon_days": 30,
+  "hours": {
+    "mon": [["09:00", "14:00"], ["16:00", "19:00"]],
+    "tue": [["09:00", "14:00"], ["16:00", "19:00"]],
+    "wed": [["09:00", "14:00"], ["16:00", "19:00"]],
+    "thu": [["09:00", "14:00"], ["16:00", "19:00"]],
+    "fri": [["09:00", "14:00"], ["16:00", "19:00"]],
+    "sat": [["09:00", "13:00"]],
+    "sun": []
+  },
+  "services": [
+    { "id": "valoracion", "name": "Consulta de valoración", "duration_minutes": 30, "description": "Revisión general y plan de tratamiento." },
+    { "id": "limpieza", "name": "Limpieza dental", "duration_minutes": 60, "description": "Profilaxis y eliminación de sarro." },
+    { "id": "resina", "name": "Resina (empaste)", "duration_minutes": 60, "description": "Restauración de caries con resina del color del diente." },
+    { "id": "blanqueamiento", "name": "Blanqueamiento", "duration_minutes": 90, "description": "Blanqueamiento en consultorio." },
+    { "id": "urgencia", "name": "Urgencia dental", "duration_minutes": 30, "description": "Dolor, golpe o pieza rota. Se atiende el mismo día si hay espacio." }
+  ]
+}

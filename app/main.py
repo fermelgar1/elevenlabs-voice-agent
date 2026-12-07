@@ -1,0 +1,50 @@
+"""Punto de entrada: `uv run uvicorn app.main:app --reload`."""
+
+import logging
+
+from fastapi import FastAPI
+
+from app.adapters.scheduling import InMemorySchedulingRepository
+from app.config import Settings, get_settings
+from app.deps import Container
+from app.errors import install_error_handlers
+from app.routers import tools, webhooks
+from app.services.appointments import AppointmentService, load_clinic
+from app.services.calls import CallLog
+
+
+def build_container(settings: Settings) -> Container:
+    return Container(
+        appointments=AppointmentService(
+            clinic=load_clinic(settings.clinic_data_path),
+            tz=settings.tz,
+            repo=InMemorySchedulingRepository(),
+        ),
+        calls=CallLog(),
+    )
+
+
+def create_app(settings: Settings | None = None, container: Container | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+    app = FastAPI(
+        title="ElevenLabs Voice Receptionist",
+        version="0.1.0",
+        description="Server tools y webhooks para un agente de voz de recepción dental (ElevenLabs Agents).",
+        docs_url="/docs" if settings.environment != "production" else None,
+        redoc_url=None,
+    )
+    app.state.container = container or build_container(settings)
+    install_error_handlers(app)
+    app.include_router(tools.router)
+    app.include_router(webhooks.router)
+
+    @app.get("/health", tags=["ops"])
+    async def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return app
+
+
+app = create_app()
