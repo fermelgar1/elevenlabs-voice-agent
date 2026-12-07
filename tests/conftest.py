@@ -11,11 +11,13 @@ os.environ.setdefault("STORAGE_BACKEND", "memory")
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
+from app.adapters.calls import CallRepository, InMemoryCallRepository, SQLiteCallRepository
 from app.adapters.scheduling import (
     InMemorySchedulingRepository,
     SchedulingRepository,
     SQLiteSchedulingRepository,
 )
+from app.adapters.sqlite import SQLiteDatabase
 from app.config import Settings, get_settings
 from app.deps import Container
 from app.main import create_app
@@ -44,22 +46,25 @@ def now(settings: Settings) -> datetime:
 
 
 @pytest.fixture(params=["memory", "sqlite"])
-def repo(request: pytest.FixtureRequest, tmp_path: Path) -> SchedulingRepository:
+def repos(request: pytest.FixtureRequest, tmp_path: Path) -> tuple[SchedulingRepository, CallRepository]:
     """Los tests de endpoints corren contra ambos backends (mismo contrato)."""
     if request.param == "memory":
-        return InMemorySchedulingRepository()
-    return SQLiteSchedulingRepository(tmp_path / "test.db")
+        return InMemorySchedulingRepository(), InMemoryCallRepository()
+    db = SQLiteDatabase(tmp_path / "test.db")
+    return SQLiteSchedulingRepository(db), SQLiteCallRepository(db)
 
 
 @pytest.fixture
-def container(settings: Settings, now: datetime, repo: SchedulingRepository) -> Container:
+def container(
+    settings: Settings, now: datetime, repos: tuple[SchedulingRepository, CallRepository]
+) -> Container:
     service = AppointmentService(
         clinic=load_clinic(settings.clinic_data_path),
         tz=settings.tz,
-        repo=repo,
+        repo=repos[0],
         now=lambda: now,
     )
-    return Container(appointments=service, calls=CallLog())
+    return Container(appointments=service, calls=CallLog(repos[1]))
 
 
 @pytest.fixture

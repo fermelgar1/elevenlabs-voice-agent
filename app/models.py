@@ -3,7 +3,7 @@
 import re
 from datetime import date, datetime, time
 from enum import StrEnum
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
@@ -66,6 +66,18 @@ class Appointment(BaseModel):
     notes: str | None = None
     status: AppointmentStatus = AppointmentStatus.BOOKED
     conversation_id: str | None = None
+
+
+class CallRecord(BaseModel):
+    """Resumen de una llamada terminada (post-call webhook). No guarda el transcript completo."""
+
+    conversation_id: str
+    agent_id: str | None = None
+    received_at: datetime
+    call_successful: str | None = None
+    summary: str | None = None
+    duration_secs: float | None = None
+    data_collection: dict[str, Any] = Field(default_factory=dict)
 
 
 # --- Contratos de los tools ----------------------------------------------------

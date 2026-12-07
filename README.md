@@ -14,7 +14,7 @@ Caller ──► ElevenLabs Agent (ASR · LLM · TTS)
                                               ├─ SQLite (default, persistent) · InMemory (demos)
                                               └─ next: Google Calendar / clinic PMS
           /webhooks/conversation-init  ◄── inbound call: personalized greeting (dynamic variables)
-          /webhooks/post-call          ◄── HMAC-signed transcript + analysis, idempotent
+          /webhooks/post-call          ◄── HMAC-signed transcript + analysis, idempotent → stored in SQLite
 ```
 
 **Engineering focus**
@@ -30,7 +30,7 @@ Caller ──► ElevenLabs Agent (ASR · LLM · TTS)
   - Server tools need a Bearer token, compared in constant time.
   - Post-call webhooks are HMAC-SHA256 verified with a timestamp tolerance window. A contract test checks this against the official SDK.
   - Appointment lookups never reveal other patients' data.
-- **Persistence:** SQLite via the stdlib, with versioned migrations (`PRAGMA user_version`) and WAL. The overlap check and insert run inside `BEGIN IMMEDIATE`, so two workers sharing the file can never double-book. Set `STORAGE_BACKEND=memory` for throwaway demos.
+- **Persistence:** appointments and call summaries (post-call) in SQLite via the stdlib, with versioned migrations (`PRAGMA user_version`) and WAL. The overlap check and insert run inside `BEGIN IMMEDIATE`, so two workers sharing the file can never double-book. Set `STORAGE_BACKEND=memory` for throwaway demos.
 - **Modular adapters:** services depend on small `Protocol`s, so swapping the in-memory store for a real calendar or CRM doesn't touch the endpoints.
 
 ## Run locally
