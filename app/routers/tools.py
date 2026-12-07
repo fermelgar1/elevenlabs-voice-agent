@@ -5,6 +5,7 @@ directamente; los datos estructurados van al lado para que no tenga que inferirl
 """
 
 from datetime import date as Date
+from datetime import time as Time
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response, status
@@ -48,14 +49,21 @@ async def availability(
     c: ContainerDep,
     service_id: Annotated[str, Query(description="id del servicio (ver clinic-info)")],
     date: Annotated[Date, Query(description="YYYY-MM-DD")],
+    after: Annotated[
+        Time | None,
+        Query(description="HH:MM. Solo horarios posteriores: para más opciones o para la tarde."),
+    ] = None,
 ) -> AvailabilityOut:
-    slots = await c.appointments.availability(service_id, date)
-    message = (
-        "Horarios disponibles: " + "; ".join(s.label for s in slots) + "."
-        if slots
-        else "No hay horarios libres ese día. Sugiere consultar otra fecha."
-    )
-    return AvailabilityOut(service_id=service_id, slots=slots, message=message)
+    slots, has_more = await c.appointments.availability(service_id, date, after=after)
+    if slots:
+        message = "Horarios disponibles: " + "; ".join(s.label for s in slots) + "."
+        if has_more:
+            message += " Hay más horarios más tarde ese día si ninguno le acomoda."
+    elif after:
+        message = f"No hay horarios libres después de las {after:%H:%M} ese día. Sugiere otra fecha."
+    else:
+        message = "No hay horarios libres ese día. Sugiere consultar otra fecha."
+    return AvailabilityOut(service_id=service_id, slots=slots, has_more=has_more, message=message)
 
 
 @router.post("/appointments", response_model=BookOut, status_code=status.HTTP_201_CREATED)

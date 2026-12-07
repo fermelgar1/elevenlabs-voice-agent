@@ -112,6 +112,7 @@ class Slot(BaseModel):
 class AvailabilityOut(Ok):
     service_id: str
     slots: list[Slot]
+    has_more: bool = Field(description="Hay más horarios ese día; pídelos con `after` = último time.")
     message: str
 
 

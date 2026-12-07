@@ -9,7 +9,7 @@ Agent → Tools → Add tool → **Webhook**. En todos:
 | Nombre | Método y ruta | Parámetros |
 |---|---|---|
 | `clinic_info` | `GET /tools/clinic-info` | — |
-| `check_availability` | `GET /tools/availability` | query `service_id` (string: id del servicio de clinic_info), query `date` (string: YYYY-MM-DD) |
+| `check_availability` | `GET /tools/availability` | query `service_id` (string: id del servicio de clinic_info), query `date` (string: YYYY-MM-DD), query `after` (string opcional: HH:MM, solo horarios posteriores) |
 | `book_appointment` | `POST /tools/appointments` | body `patient_name`, `phone`, `service_id`, `date` (YYYY-MM-DD), `time` (HH:MM, 24 h), `notes` (opcional), `conversation_id` (variable dinámica `system__conversation_id`) |
 | `find_appointments` | `GET /tools/appointments` | query `phone` |
 | `cancel_appointment` | `POST /tools/appointments/{appointment_id}/cancel` | path `appointment_id` (folio), body `phone` |
@@ -17,7 +17,7 @@ Agent → Tools → Add tool → **Webhook**. En todos:
 Descripciones sugeridas para el LLM:
 
 - **clinic_info:** "Horarios, dirección y lista de servicios con su id. Úsala antes de agendar para obtener el service_id."
-- **check_availability:** "Horarios libres de un servicio en una fecha. Devuelve `slots` con `label` listo para decir en voz alta."
+- **check_availability:** "Hasta 3 horarios libres de un servicio en una fecha, con `label` listo para decir en voz alta. Si `has_more` es true, pide los siguientes con `after` = el último horario ofrecido."
 - **book_appointment:** "Agenda una cita. Solo después de que el paciente confirme servicio, fecha y hora. Es seguro reintentar con los mismos datos."
 - **find_appointments:** "Citas próximas de un teléfono."
 - **cancel_appointment:** "Cancela una cita con su folio; el teléfono debe coincidir con el de la cita."

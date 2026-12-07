@@ -93,7 +93,13 @@ class AppointmentService:
                 cursor += step
         return starts
 
-    async def availability(self, service_id: str, day: date, limit: int = 6) -> list[Slot]:
+    async def availability(
+        self, service_id: str, day: date, limit: int = 3, after: time | None = None
+    ) -> tuple[list[Slot], bool]:
+        """Primeros `limit` horarios libres (estrictamente después de `after`, si se da).
+
+        Pocos a propósito: el agente los dice por teléfono. El bool indica si hay más.
+        """
         service = self._service(service_id)
         self._check_horizon(day)
         duration = timedelta(minutes=service.duration_minutes)
@@ -104,9 +110,11 @@ class AppointmentService:
         slots = [
             Slot(date=day, time=f"{start:%H:%M}", label=spoken_label(start))
             for start in self._candidate_starts(day, service)
-            if start >= earliest and not any(a.start < start + duration and a.end > start for a in booked)
+            if start >= earliest
+            and (after is None or start.time() > after)
+            and not any(a.start < start + duration and a.end > start for a in booked)
         ]
-        return slots[:limit]
+        return slots[:limit], len(slots) > limit
 
     async def book(self, req: BookRequest) -> tuple[Appointment, bool]:
         """Devuelve (cita, creada). Idempotente: si el agente reintenta tras un timeout
