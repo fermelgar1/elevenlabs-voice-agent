@@ -36,6 +36,26 @@ def test_availability_respects_hours_and_min_notice(client: TestClient, auth: di
     assert slots[0]["label"] == "lunes 7 de diciembre a las 10:00"
 
 
+def test_availability_returns_three_slots_and_pages_with_after(
+    client: TestClient, auth: dict[str, str]
+) -> None:
+    params = {"service_id": "limpieza", "date": "2026-12-08"}
+    first = client.get("/tools/availability", params=params, headers=auth).json()
+    assert [s["time"] for s in first["slots"]] == ["09:00", "09:30", "10:00"]
+    assert first["has_more"] is True and "más horarios" in first["message"]
+
+    nxt = client.get(
+        "/tools/availability", params={**params, "after": first["slots"][-1]["time"]}, headers=auth
+    ).json()
+    assert [s["time"] for s in nxt["slots"]] == ["10:30", "11:00", "11:30"]
+
+    afternoon = client.get("/tools/availability", params={**params, "after": "14:00"}, headers=auth).json()
+    assert afternoon["slots"][0]["time"] == "16:00"
+
+    late = client.get("/tools/availability", params={**params, "after": "18:00"}, headers=auth).json()
+    assert late["slots"] == [] and late["has_more"] is False and "después de las 18:00" in late["message"]
+
+
 def test_availability_closed_day_and_bad_inputs(client: TestClient, auth: dict[str, str]) -> None:
     sunday = client.get(
         "/tools/availability", params={"service_id": "limpieza", "date": "2026-12-13"}, headers=auth
