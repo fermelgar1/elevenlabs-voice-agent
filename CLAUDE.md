@@ -7,6 +7,7 @@ Agente de voz de ElevenLabs (Agents) que llama por webhook a un backend FastAPI 
 - `cp .env.example .env` y llenar `TOOL_API_TOKEN` y `ELEVENLABS_WEBHOOK_SECRET`
 - `uv run uvicorn app.main:app --reload` → http://localhost:8000/docs
 - Túnel para probar con el agente real: `cloudflared tunnel --url http://localhost:8000`
+- Deploy: Fly.io (`fly.toml`, `Dockerfile`, volumen en `/data`); `fly deploy`. CI despliega en push a `main` si existe el secret `FLY_API_TOKEN`.
 - **Checks** (los mismos que el CI en `.github/workflows/ci.yml`):
   `uv run ruff check . && uv run ruff format --check . && uv run mypy app && uv run pytest -q`
 

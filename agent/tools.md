@@ -3,7 +3,7 @@
 Agent → Tools → Add tool → **Webhook**. En todos:
 
 - **Headers:** `Authorization` de tipo **Secret** con valor `Bearer <TOOL_API_TOKEN>`.
-- **Base URL:** la URL pública del servicio (en desarrollo, un túnel a `localhost:8000`).
+- **Base URL:** `https://elevenlabs-dental-demo.fly.dev` (producción, ver README → Deploy); en desarrollo, un túnel a `localhost:8000`.
 - Los parámetros marcados como LLM los llena el modelo; las descripciones de abajo van en el campo *Description* de cada parámetro.
 
 | Nombre | Método y ruta | Parámetros |
