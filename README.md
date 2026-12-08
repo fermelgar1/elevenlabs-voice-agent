@@ -55,8 +55,12 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy app && uv run
 
 ## Roadmap
 
-- [x] Persistent store: SQLite behind `SchedulingRepository` (Postgres later if needed)
+Open work is tracked in [GitHub issues](https://github.com/fermelgar1/elevenlabs-voice-agent/issues):
+
+- [ ] Deploy the backend with a stable URL (Fly.io + volume for SQLite): [#5](https://github.com/fermelgar1/elevenlabs-voice-agent/issues/5)
+- [ ] Harden the agent and backend for a public demo (widget): [#6](https://github.com/fermelgar1/elevenlabs-voice-agent/issues/6)
+- [ ] Agent config as code, synced with the ElevenLabs API: [#7](https://github.com/fermelgar1/elevenlabs-voice-agent/issues/7)
+- [ ] Post-call analysis in Spanish, data collection and name confirmation: [#8](https://github.com/fermelgar1/elevenlabs-voice-agent/issues/8)
 - [ ] Google Calendar adapter on top of `ResilientClient`
 - [ ] WhatsApp/SMS confirmation after booking
 - [ ] Twilio phone number + end-to-end call test
-- [ ] Deploy (Fly.io / Cloud Run) and agent config as code via the ElevenLabs API
