@@ -129,3 +129,14 @@ def test_book_limit_per_conversation(client: TestClient, auth: dict[str, str]) -
     assert client.post("/tools/appointments", json=extra, headers=auth).status_code == 201
     other = {**BOOKING, "date": "2026-12-14", "conversation_id": "conv_y"}
     assert client.post("/tools/appointments", json=other, headers=auth).status_code == 201
+
+
+def test_book_limit_falls_back_to_phone_without_conversation(
+    client: TestClient, auth: dict[str, str]
+) -> None:
+    for d in ["2026-12-08", "2026-12-09", "2026-12-10"]:
+        assert (
+            client.post("/tools/appointments", json={**BOOKING, "date": d}, headers=auth).status_code == 201
+        )
+    blocked = client.post("/tools/appointments", json={**BOOKING, "date": "2026-12-11"}, headers=auth)
+    assert blocked.status_code == 409 and blocked.json()["error"]["code"] == "booking_limit_reached"

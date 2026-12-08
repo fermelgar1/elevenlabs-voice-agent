@@ -13,10 +13,16 @@ def test_mask_phone_keeps_ids_and_last_digits() -> None:
         'GET /tools/appointments?phone=%2B52%20348%20123%204567 "conv_8201k3" folio A1B2C3D4 +52 348-123-4567'
     )
     masked = mask_phone(line)
-    assert "348" not in masked.replace("%20348", "")  # el número suelto queda oculto
+    assert "348" not in masked and "%2B52" not in masked
     assert "********67" in masked
     assert "conv_8201k3" in masked and "A1B2C3D4" in masked
     assert mask_phone("phone=5512345678 status 200") == "phone=********78 status 200"
+    assert mask_phone("phone=%2B5215512345678") == "phone=********78"
+    # Fechas, horas y números cortos quedan intactos.
+    assert (
+        mask_phone("date=2026-12-08&after=14:00 took 1234567 us")
+        == "date=2026-12-08&after=14:00 took 1234567 us"
+    )
 
 
 def test_filter_masks_access_log_args() -> None:

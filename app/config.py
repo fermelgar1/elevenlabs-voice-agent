@@ -30,10 +30,12 @@ class Settings(BaseSettings):
     clinic_data_path: Path = Path("data/clinic.demo.json")
     clinic_timezone: str = "America/Mexico_City"
 
-    # Demo pública: borra citas y llamadas con más de N días (0 = nunca) y revisa cada hora.
-    demo_retention_days: int = Field(default=2, ge=0)
+    # Demo pública: borra citas (aunque sean futuras) y llamadas creadas hace más de N días.
+    # 0 = nunca (default); fly.toml lo activa para la demo.
+    demo_retention_days: int = Field(default=0, ge=0)
     purge_interval_secs: int = Field(default=3600, ge=60)
-    # Máximo de citas activas por conversación, para que nadie llene la agenda (0 = sin límite).
+    # Máximo de citas no canceladas por conversación (o por teléfono si no llega conversation_id),
+    # para que nadie llene la agenda (0 = sin límite).
     max_bookings_per_conversation: int = Field(default=3, ge=0)
 
     # Resiliencia de llamadas salientes (adaptadores HTTP).

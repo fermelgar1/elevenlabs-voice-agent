@@ -31,7 +31,7 @@ Caller ──► ElevenLabs Agent (ASR · LLM · TTS)
   - Post-call webhooks are HMAC-SHA256 verified with a timestamp tolerance window. A contract test checks this against the official SDK.
   - Appointment lookups never reveal other patients' data.
 - **Persistence:** appointments and call summaries (post-call) in SQLite via the stdlib, with versioned migrations (`PRAGMA user_version`) and WAL. The overlap check and insert run inside `BEGIN IMMEDIATE`, so two workers sharing the file can never double-book. Set `STORAGE_BACKEND=memory` for throwaway demos.
-- **Public demo hardening:** appointments and call records older than `DEMO_RETENTION_DAYS` are purged on startup and every hour; each conversation can hold at most `MAX_BOOKINGS_PER_CONVERSATION` active bookings; phone numbers are masked in every log line (including uvicorn's access log).
+- **Public demo hardening:** when `DEMO_RETENTION_DAYS` is set (2 on Fly), appointments and call records created before that are purged on startup and every hour; each conversation can hold at most `MAX_BOOKINGS_PER_CONVERSATION` non-cancelled bookings; phone numbers are masked in log messages (including uvicorn's access log, URL-encoded or not).
 - **Modular adapters:** services depend on small `Protocol`s, so swapping the in-memory store for a real calendar or CRM doesn't touch the endpoints.
 
 ## Run locally

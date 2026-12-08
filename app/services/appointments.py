@@ -125,7 +125,7 @@ class AppointmentService:
             raise ConflictError("La clínica no atiende en ese horario.", code="outside_hours")
         if start < self._earliest():
             raise ConflictError("Ese horario ya no está disponible por anticipación mínima.", code="too_soon")
-        await self._check_conversation_limit(req.conversation_id)
+        await self._check_booking_limit(req.conversation_id, req.phone)
 
         appointment = Appointment(
             id=new_appointment_id(),
@@ -139,12 +139,17 @@ class AppointmentService:
         )
         return await self.repo.create(appointment), True
 
-    async def _check_conversation_limit(self, conversation_id: str | None) -> None:
+    async def _check_booking_limit(self, conversation_id: str | None, phone: str) -> None:
         # Freno contra abuso en la demo pública, no una garantía transaccional: dos reservas
         # simultáneas de la misma conversación podrían pasar ambas (el agente agenda una a la vez).
-        if not conversation_id or not self.max_per_conversation:
+        # Sin conversation_id (tool mal configurada o el LLM lo omitió) se limita por teléfono.
+        if not self.max_per_conversation:
             return
-        if await self.repo.count_by_conversation(conversation_id) >= self.max_per_conversation:
+        if conversation_id:
+            count = await self.repo.count_by_conversation(conversation_id)
+        else:
+            count = len(await self.repo.find_by_phone(phone, since=self.now()))
+        if count >= self.max_per_conversation:
             raise ConflictError(
                 f"En esta llamada ya se agendaron {self.max_per_conversation} citas, que es el máximo. "
                 "Para más citas hay que llamar de nuevo.",
