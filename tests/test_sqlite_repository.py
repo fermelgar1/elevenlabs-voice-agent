@@ -131,4 +131,26 @@ def test_upgrade_from_v1_keeps_appointments(tmp_path: Path) -> None:
     assert asyncio.run(SQLiteSchedulingRepository(database).get("OLD00001")) is not None
     asyncio.run(SQLiteCallRepository(database).add_if_absent(call()))
     with sqlite3.connect(db) as conn:
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == len(MIGRATIONS) == 2
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == len(MIGRATIONS)
+
+
+def test_migration_3_indexes_and_purge_by_created_at(tmp_path: Path) -> None:
+    db = tmp_path / "a.db"
+    with sqlite3.connect(db) as conn:
+        conn.executescript(MIGRATIONS[0] + MIGRATIONS[1] + "PRAGMA user_version = 2;")
+        # Cita vieja (created_at = 0) que la purga debe borrar.
+        conn.execute(
+            "INSERT INTO appointments VALUES "
+            "('OLD00001', 'Ana', '3481234567', 'limpieza', ?, ?, NULL, 'booked', 'conv_1', 0, 0)",
+            (int(START.timestamp()), int(START.timestamp()) + 3600),
+        )
+    repo = SQLiteSchedulingRepository(SQLiteDatabase(db))
+    fresh = asyncio.run(repo.create(appt(START + timedelta(days=1))))
+    with sqlite3.connect(db) as conn:
+        indexes = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'index'")}
+    assert {"idx_appointments_conversation", "idx_appointments_created"} <= indexes
+
+    assert asyncio.run(repo.count_by_conversation("conv_1")) == 2
+    assert asyncio.run(repo.purge_created_before(datetime(2020, 1, 1, tzinfo=UTC))) == 1
+    assert asyncio.run(repo.get("OLD00001")) is None
+    assert asyncio.run(repo.get(fresh.id)) == fresh

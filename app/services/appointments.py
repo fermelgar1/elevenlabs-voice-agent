@@ -52,10 +52,12 @@ class AppointmentService:
         tz: ZoneInfo,
         repo: SchedulingRepository,
         now: Callable[[], datetime] | None = None,
+        max_per_conversation: int = 3,
     ) -> None:
         self.clinic = clinic
         self.tz = tz
         self.repo = repo
+        self.max_per_conversation = max_per_conversation
         self._now = now or (lambda: datetime.now(tz))
 
     def now(self) -> datetime:
@@ -123,6 +125,7 @@ class AppointmentService:
             raise ConflictError("La clínica no atiende en ese horario.", code="outside_hours")
         if start < self._earliest():
             raise ConflictError("Ese horario ya no está disponible por anticipación mínima.", code="too_soon")
+        await self._check_conversation_limit(req.conversation_id)
 
         appointment = Appointment(
             id=new_appointment_id(),
@@ -135,6 +138,18 @@ class AppointmentService:
             conversation_id=req.conversation_id,
         )
         return await self.repo.create(appointment), True
+
+    async def _check_conversation_limit(self, conversation_id: str | None) -> None:
+        # Freno contra abuso en la demo pública, no una garantía transaccional: dos reservas
+        # simultáneas de la misma conversación podrían pasar ambas (el agente agenda una a la vez).
+        if not conversation_id or not self.max_per_conversation:
+            return
+        if await self.repo.count_by_conversation(conversation_id) >= self.max_per_conversation:
+            raise ConflictError(
+                f"En esta llamada ya se agendaron {self.max_per_conversation} citas, que es el máximo. "
+                "Para más citas hay que llamar de nuevo.",
+                code="booking_limit_reached",
+            )
 
     async def upcoming_for(self, phone: str) -> list[Appointment]:
         return await self.repo.find_by_phone(phone, since=self.now())

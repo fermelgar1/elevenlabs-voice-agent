@@ -46,6 +46,11 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX idx_calls_received ON calls (received_at);
     """,
+    # 3 — demo pública: límite de citas por conversación y purga de datos viejos
+    """
+    CREATE INDEX idx_appointments_conversation ON appointments (conversation_id) WHERE status = 'booked';
+    CREATE INDEX idx_appointments_created ON appointments (created_at);
+    """,
 ]
 
 

@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     clinic_data_path: Path = Path("data/clinic.demo.json")
     clinic_timezone: str = "America/Mexico_City"
 
+    # Demo pública: borra citas y llamadas con más de N días (0 = nunca) y revisa cada hora.
+    demo_retention_days: int = Field(default=2, ge=0)
+    purge_interval_secs: int = Field(default=3600, ge=60)
+    # Máximo de citas activas por conversación, para que nadie llene la agenda (0 = sin límite).
+    max_bookings_per_conversation: int = Field(default=3, ge=0)
+
     # Resiliencia de llamadas salientes (adaptadores HTTP).
     external_timeout_secs: float = Field(default=4.0, gt=0)
     external_max_retries: int = Field(default=2, ge=0, le=5)
