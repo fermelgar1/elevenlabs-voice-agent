@@ -8,7 +8,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
 
-# --- runtime: imagen mínima, usuario no root ---
+# --- runtime: imagen mínima; arranca como root solo para ajustar /data y corre como `app` ---
 FROM python:3.12-slim
 RUN useradd --system --uid 10001 --no-create-home app \
     && mkdir -p /data && chown app /data
@@ -20,7 +20,8 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     ENVIRONMENT=production \
     DATABASE_PATH=/data/appointments.db
-USER app
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+ENTRYPOINT ["docker-entrypoint.sh"]
 EXPOSE 8080
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080", \
      "--proxy-headers", "--forwarded-allow-ips", "*"]

@@ -29,6 +29,6 @@ jobs:
       - if: env.FLY_API_TOKEN == ''
         run: echo "::notice::FLY_API_TOKEN no está configurado; se omite el deploy."
       - if: env.FLY_API_TOKEN != ''
-        uses: superfly/flyctl-actions/setup-flyctl@master
+        uses: superfly/flyctl-actions/setup-flyctl@1.6
       - if: env.FLY_API_TOKEN != ''
         run: flyctl deploy --remote-only
