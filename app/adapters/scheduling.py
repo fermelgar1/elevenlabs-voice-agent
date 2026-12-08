@@ -24,6 +24,10 @@ class SchedulingRepository(Protocol):
     async def get(self, appointment_id: str) -> Appointment | None: ...
     async def create(self, appointment: Appointment) -> Appointment: ...
     async def update(self, appointment: Appointment) -> Appointment: ...
+    async def count_by_conversation(self, conversation_id: str) -> int: ...
+    async def purge_created_before(self, cutoff: datetime) -> int:
+        """Borra las citas (de cualquier estado) creadas antes de `cutoff`. Devuelve cuántas."""
+        ...
 
 
 class InMemorySchedulingRepository:
@@ -31,6 +35,7 @@ class InMemorySchedulingRepository:
 
     def __init__(self) -> None:
         self._items: dict[str, Appointment] = {}
+        self._created: dict[str, datetime] = {}
         self._lock = asyncio.Lock()
 
     def _active(self) -> list[Appointment]:
@@ -51,12 +56,23 @@ class InMemorySchedulingRepository:
             if await self.list_between(appointment.start, appointment.end):
                 raise ConflictError(SLOT_TAKEN, code="slot_taken")
             self._items[appointment.id] = appointment
+            self._created[appointment.id] = datetime.now(UTC)
             return appointment
 
     async def update(self, appointment: Appointment) -> Appointment:
         async with self._lock:
             self._items[appointment.id] = appointment
             return appointment
+
+    async def count_by_conversation(self, conversation_id: str) -> int:
+        return sum(1 for a in self._active() if a.conversation_id == conversation_id)
+
+    async def purge_created_before(self, cutoff: datetime) -> int:
+        async with self._lock:
+            old = [i for i, created in self._created.items() if created < cutoff]
+            for appointment_id in old:
+                del self._items[appointment_id], self._created[appointment_id]
+            return len(old)
 
 
 # --- SQLite --------------------------------------------------------------------
@@ -144,3 +160,18 @@ class SQLiteSchedulingRepository:
 
     async def update(self, appointment: Appointment) -> Appointment:
         return await asyncio.to_thread(self._update_sync, appointment)
+
+    def _scalar(self, sql: str, params: tuple[object, ...]) -> int:
+        with self._db.connect() as conn:
+            return int(conn.execute(sql, params).fetchone()[0])
+
+    async def count_by_conversation(self, conversation_id: str) -> int:
+        sql = "SELECT COUNT(*) FROM appointments WHERE status = 'booked' AND conversation_id = ?"
+        return await asyncio.to_thread(self._scalar, sql, (conversation_id,))
+
+    def _purge_sync(self, cutoff: datetime) -> int:
+        with self._db.transaction() as conn:
+            return conn.execute("DELETE FROM appointments WHERE created_at < ?", (to_epoch(cutoff),)).rowcount
+
+    async def purge_created_before(self, cutoff: datetime) -> int:
+        return await asyncio.to_thread(self._purge_sync, cutoff)

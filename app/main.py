@@ -1,6 +1,9 @@
 """Punto de entrada: `uv run uvicorn app.main:app --reload`."""
 
+import asyncio
+import contextlib
 import logging
+from collections.abc import AsyncIterator
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
@@ -15,9 +18,11 @@ from app.adapters.sqlite import SQLiteDatabase
 from app.config import Settings, get_settings
 from app.deps import Container
 from app.errors import install_error_handlers
+from app.privacy import install_phone_masking
 from app.routers import tools, webhooks
 from app.services.appointments import AppointmentService, load_clinic
 from app.services.calls import CallLog
+from app.services.retention import purge_forever
 
 
 def build_repositories(settings: Settings) -> tuple[SchedulingRepository, CallRepository]:
@@ -34,6 +39,7 @@ def build_container(settings: Settings) -> Container:
             clinic=load_clinic(settings.clinic_data_path),
             tz=settings.tz,
             repo=appointments_repo,
+            max_per_conversation=settings.max_bookings_per_conversation,
         ),
         calls=CallLog(calls_repo),
     )
@@ -42,6 +48,20 @@ def build_container(settings: Settings) -> Container:
 def create_app(settings: Settings | None = None, container: Container | None = None) -> FastAPI:
     settings = settings or get_settings()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    install_phone_masking()
+
+    @contextlib.asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        task = None
+        if settings.demo_retention_days:
+            task = asyncio.create_task(
+                purge_forever(app.state.container, settings.demo_retention_days, settings.purge_interval_secs)
+            )
+        yield
+        if task:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
 
     app = FastAPI(
         title="ElevenLabs Voice Receptionist",
@@ -50,6 +70,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         docs_url="/docs" if settings.environment != "production" else None,
         openapi_url="/openapi.json" if settings.environment != "production" else None,
         redoc_url=None,
+        lifespan=lifespan,
     )
     app.state.container = container or build_container(settings)
     install_error_handlers(app)

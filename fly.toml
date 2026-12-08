@@ -9,6 +9,8 @@ primary_region = "dfw"
   STORAGE_BACKEND = "sqlite"
   DATABASE_PATH = "/data/appointments.db"
   CLINIC_TIMEZONE = "America/Mexico_City"
+  # Demo pública: citas y llamadas se borran a los 2 días (issue #6).
+  DEMO_RETENTION_DAYS = "2"
 
 [[mounts]]
   source = "dental_data"

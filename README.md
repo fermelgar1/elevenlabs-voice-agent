@@ -31,6 +31,7 @@ Caller ──► ElevenLabs Agent (ASR · LLM · TTS)
   - Post-call webhooks are HMAC-SHA256 verified with a timestamp tolerance window. A contract test checks this against the official SDK.
   - Appointment lookups never reveal other patients' data.
 - **Persistence:** appointments and call summaries (post-call) in SQLite via the stdlib, with versioned migrations (`PRAGMA user_version`) and WAL. The overlap check and insert run inside `BEGIN IMMEDIATE`, so two workers sharing the file can never double-book. Set `STORAGE_BACKEND=memory` for throwaway demos.
+- **Public demo hardening:** when `DEMO_RETENTION_DAYS` is set (2 on Fly), appointments and call records created before that are purged on startup and every hour; each conversation can hold at most `MAX_BOOKINGS_PER_CONVERSATION` non-cancelled bookings; phone numbers are masked in log messages (including uvicorn's access log, URL-encoded or not).
 - **Modular adapters:** services depend on small `Protocol`s, so swapping the in-memory store for a real calendar or CRM doesn't touch the endpoints.
 
 ## Run locally
@@ -79,7 +80,7 @@ Then point the 5 tools, the post-call webhook and the conversation-init webhook 
 Open work is tracked in [GitHub issues](https://github.com/fermelgar1/elevenlabs-voice-agent/issues):
 
 - [x] Deploy the backend with a stable URL (Fly.io + volume for SQLite): [#5](https://github.com/fermelgar1/elevenlabs-voice-agent/issues/5)
-- [ ] Harden the agent and backend for a public demo (widget): [#6](https://github.com/fermelgar1/elevenlabs-voice-agent/issues/6)
+- [x] Harden the agent and backend for a public demo (widget): [#6](https://github.com/fermelgar1/elevenlabs-voice-agent/issues/6)
 - [ ] Agent config as code, synced with the ElevenLabs API: [#7](https://github.com/fermelgar1/elevenlabs-voice-agent/issues/7)
 - [ ] Post-call analysis in Spanish, data collection and name confirmation: [#8](https://github.com/fermelgar1/elevenlabs-voice-agent/issues/8)
 - [ ] Google Calendar adapter on top of `ResilientClient`

@@ -3,6 +3,7 @@
 import asyncio
 import json
 import sqlite3
+from datetime import datetime
 from typing import Protocol
 
 from app.adapters.sqlite import SQLiteDatabase, from_epoch, to_epoch
@@ -15,6 +16,9 @@ class CallRepository(Protocol):
         ...
 
     async def get(self, conversation_id: str) -> CallRecord | None: ...
+    async def purge_received_before(self, cutoff: datetime) -> int:
+        """Borra los registros recibidos antes de `cutoff`. Devuelve cuántos."""
+        ...
 
 
 class InMemoryCallRepository:
@@ -31,6 +35,13 @@ class InMemoryCallRepository:
 
     async def get(self, conversation_id: str) -> CallRecord | None:
         return self._records.get(conversation_id)
+
+    async def purge_received_before(self, cutoff: datetime) -> int:
+        async with self._lock:
+            old = [k for k, r in self._records.items() if r.received_at < cutoff]
+            for conversation_id in old:
+                del self._records[conversation_id]
+            return len(old)
 
 
 _COLUMNS = (
@@ -87,3 +98,10 @@ class SQLiteCallRepository:
 
     async def get(self, conversation_id: str) -> CallRecord | None:
         return await asyncio.to_thread(self._get_one, conversation_id)
+
+    def _purge_sync(self, cutoff: datetime) -> int:
+        with self._db.transaction() as conn:
+            return conn.execute("DELETE FROM calls WHERE received_at < ?", (to_epoch(cutoff),)).rowcount
+
+    async def purge_received_before(self, cutoff: datetime) -> int:
+        return await asyncio.to_thread(self._purge_sync, cutoff)

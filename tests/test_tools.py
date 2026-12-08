@@ -102,3 +102,41 @@ def test_lookup_and_cancel(client: TestClient, auth: dict[str, str]) -> None:
 
     empty = client.get("/tools/appointments", params={"phone": "3481234567"}, headers=auth).json()
     assert empty["appointments"] == []
+
+
+def test_book_limit_per_conversation(client: TestClient, auth: dict[str, str]) -> None:
+    days = ["2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"]
+    booked = [
+        client.post(
+            "/tools/appointments", json={**BOOKING, "date": d, "conversation_id": "conv_x"}, headers=auth
+        )
+        for d in days[:3]
+    ]
+    assert [r.status_code for r in booked] == [201, 201, 201]
+
+    # El reintento idempotente de una cita ya hecha no cuenta como nueva.
+    retry = client.post("/tools/appointments", json={**BOOKING, "conversation_id": "conv_x"}, headers=auth)
+    assert retry.status_code == 200
+
+    extra = {**BOOKING, "date": days[3], "conversation_id": "conv_x"}
+    blocked = client.post("/tools/appointments", json=extra, headers=auth)
+    assert blocked.status_code == 409
+    assert blocked.json()["error"]["code"] == "booking_limit_reached"
+
+    # Cancelar libera el cupo; otra conversación tiene su propio límite.
+    appt_id = booked[0].json()["appointment"]["id"]
+    client.post(f"/tools/appointments/{appt_id}/cancel", json={"phone": BOOKING["phone"]}, headers=auth)
+    assert client.post("/tools/appointments", json=extra, headers=auth).status_code == 201
+    other = {**BOOKING, "date": "2026-12-14", "conversation_id": "conv_y"}
+    assert client.post("/tools/appointments", json=other, headers=auth).status_code == 201
+
+
+def test_book_limit_falls_back_to_phone_without_conversation(
+    client: TestClient, auth: dict[str, str]
+) -> None:
+    for d in ["2026-12-08", "2026-12-09", "2026-12-10"]:
+        assert (
+            client.post("/tools/appointments", json={**BOOKING, "date": d}, headers=auth).status_code == 201
+        )
+    blocked = client.post("/tools/appointments", json={**BOOKING, "date": "2026-12-11"}, headers=auth)
+    assert blocked.status_code == 409 and blocked.json()["error"]["code"] == "booking_limit_reached"
