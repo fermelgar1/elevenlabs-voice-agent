@@ -1,0 +1,34 @@
+# Deploy en Fly.io: una sola máquina con volumen para SQLite (ver README → Deploy).
+app = "elevenlabs-dental-demo"
+primary_region = "dfw"
+
+[build]
+
+[env]
+  ENVIRONMENT = "production"
+  STORAGE_BACKEND = "sqlite"
+  DATABASE_PATH = "/data/appointments.db"
+  CLINIC_TIMEZONE = "America/Mexico_City"
+
+[[mounts]]
+  source = "dental_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Sin cold starts: la primera tool de una llamada no puede esperar a que arranque la máquina.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
