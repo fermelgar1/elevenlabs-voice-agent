@@ -1,5 +1,25 @@
 # Server tools para configurar en ElevenLabs
 
+## Configuración como código
+
+`agent/agent.json` (campos del agente + tools) y `agent/system-prompt.es.md` son la fuente de verdad, junto con este archivo. Se sincronizan con `scripts/agent_sync.py` (requiere `ELEVENLABS_API_KEY` en `.env`):
+
+```bash
+uv run python -m scripts.agent_sync pull                       # ElevenLabs → repo
+uv run python -m scripts.agent_sync push --dry-run             # qué cambiaría
+uv run python -m scripts.agent_sync push                       # repo → ElevenLabs (tools a producción)
+uv run python -m scripts.agent_sync push --base-url https://xxxx.trycloudflare.com   # tools al túnel
+uv run python -m scripts.agent_sync push --branch-id agtbrch_...  # probar prompt/campos en una rama
+```
+
+- `pull` no guarda secretos: el header `Authorization` solo referencia el `secret_id` de `tool_api_token`, y la URL de las tools queda como `{BASE_URL}`. Al terminar imprime a qué base apuntan hoy las tools.
+- `push` compara con el estado remoto y solo escribe lo que cambió; sin cambios no hace nada. `--base-url` (default producción) se aplica a todas las tools.
+- Las tools son del workspace, no de una rama: `--branch-id` solo afecta prompt y campos del agente.
+- Para versionar otro campo del agente, agregarlo a `AGENT_FIELDS` en el script y correr `pull`.
+- Flujo: editar en el repo → `push --dry-run` → `push` → `pull` (no debe dejar diff) → commit. Si alguien edita en el dashboard, `pull` y commit.
+
+## Alta manual (referencia)
+
 Agent → Tools → Add tool → **Webhook**. En todos:
 
 - **Headers:** `Authorization` de tipo **Secret** con valor `Bearer <TOOL_API_TOKEN>`.
