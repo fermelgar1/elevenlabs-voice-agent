@@ -15,6 +15,7 @@ RUN useradd --system --uid 10001 --no-create-home app \
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
 COPY app ./app
+COPY scripts ./scripts
 COPY data ./data
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \

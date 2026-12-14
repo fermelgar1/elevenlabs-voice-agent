@@ -52,6 +52,9 @@ AGENT_FIELDS = (
     "conversation_config.conversation.max_duration_seconds",
     "platform_settings.auth",
     "platform_settings.call_limits",
+    "platform_settings.summary_language",
+    "platform_settings.evaluation",
+    "platform_settings.data_collection",
 )
 
 Json = dict[str, Any]

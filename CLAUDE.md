@@ -20,6 +20,7 @@ Agente de voz de ElevenLabs (Agents) que llama por webhook a un backend FastAPI 
 - `app/errors.py` — todo error sale como `{"ok": false, "error": {"code", "message", "retryable"}}` con status HTTP real (401/404/409/422/503/500).
 - `app/config.py` — settings por env (ver `.env.example`). `data/clinic.demo.json` = datos ficticios de la clínica.
 - `agent/system-prompt.es.md` (prompt), `agent/agent.json` (campos + tools) y `agent/tools.md` (doc); se sincronizan con ElevenLabs vía `uv run python -m scripts.agent_sync pull|push [--base-url] [--branch-id] [--dry-run]` (requiere `ELEVENLABS_API_KEY`).
+- `scripts/recent_calls.py` — `uv run python -m scripts.recent_calls [-n 10]` muestra las últimas llamadas (resumen, motivo, servicio, evaluación); abre la base en solo lectura (no migra). En Fly, como `app` y desde `/app`: `fly ssh console -C "setpriv --reuid=app --regid=app --init-groups sh -c 'cd /app && python -m scripts.recent_calls'"`. El análisis post-call (idioma `es`, criterio `solicitud_resuelta`, data collection `motivo_llamada`/`servicio`) vive en `agent/agent.json`; `services/calls.py` copia esos campos a columnas de `calls`.
 - Tests en `tests/` con `TestClient` (fixtures en `conftest.py`); `test_webhooks.py` valida la firma contra el SDK oficial `elevenlabs` (solo dev).
 
 ## Reglas
@@ -32,7 +33,7 @@ Agente de voz de ElevenLabs (Agents) que llama por webhook a un backend FastAPI 
 ## Datos del agente (no son secretos)
 - `agent_id`: `agent_8001m991ge2rfpgbeayyxt1nhaxd` — "Recepcionista Dental (demo)", idioma `es`
 - Voz: `Gv4qRuow0ThL6P26RNii` · LLM: `deepseek-v41-flash`
-- Tools: `clinic_info`, `check_availability`, `book_appointment`, `find_appointments`, `cancel_appointment`; 5 tests de simulación adjuntos
+- Tools: `clinic_info`, `check_availability`, `book_appointment`, `find_appointments`, `cancel_appointment`; 7 tests adjuntos (incl. confirmación de apellido)
 - El Bearer de las tools vive en el secret de ElevenLabs `tool_api_token`
 - Para inspeccionarlo usar el MCP de ElevenLabs (`agents_get_config_summary`) antes que `agents_get` completo.
 

@@ -36,6 +36,103 @@
       "bursting_enabled": false,
       "daily_limit": 40
     },
+    "platform_settings.data_collection": {
+      "motivo_llamada": {
+        "allowed_values": null,
+        "allowed_values_dynamic_variable": "",
+        "analysis_schedule": {
+          "messaging": {
+            "idle_secs": 900,
+            "mode": "after_idle"
+          },
+          "session": {
+            "delay_secs": null,
+            "mode": "on_session_end"
+          }
+        },
+        "constant_value": "",
+        "description": "Motivo principal de la llamada. Uno de: agendar, consultar_cita, cancelar, informacion, urgencia, otro.",
+        "dynamic_variable": "",
+        "enum": [
+          "agendar",
+          "consultar_cita",
+          "cancelar",
+          "informacion",
+          "urgencia",
+          "otro"
+        ],
+        "is_omitted": false,
+        "is_system_provided": false,
+        "llm": null,
+        "llm_billed": false,
+        "name": "motivo_llamada",
+        "non_sensitive_value": null,
+        "type": "string"
+      },
+      "servicio": {
+        "allowed_values": null,
+        "allowed_values_dynamic_variable": "",
+        "analysis_schedule": {
+          "messaging": {
+            "idle_secs": 900,
+            "mode": "after_idle"
+          },
+          "session": {
+            "delay_secs": null,
+            "mode": "on_session_end"
+          }
+        },
+        "constant_value": "",
+        "description": "id del servicio de la clínica del que se habló (valoracion, limpieza, resina, blanqueamiento o urgencia). Usa ninguno si no se mencionó ningún servicio.",
+        "dynamic_variable": "",
+        "enum": [
+          "valoracion",
+          "limpieza",
+          "resina",
+          "blanqueamiento",
+          "urgencia",
+          "ninguno"
+        ],
+        "is_omitted": false,
+        "is_system_provided": false,
+        "llm": null,
+        "llm_billed": false,
+        "name": "servicio",
+        "non_sensitive_value": null,
+        "type": "string"
+      }
+    },
+    "platform_settings.evaluation": {
+      "criteria": [
+        {
+          "analysis_schedule": {
+            "messaging": {
+              "idle_secs": 900,
+              "mode": "after_idle"
+            },
+            "session": {
+              "delay_secs": null,
+              "mode": "on_session_end"
+            }
+          },
+          "check_match": "all",
+          "checks": [],
+          "conversation_goal_prompt": "¿Se agendó, consultó o canceló la cita que pidió el paciente, o se resolvió su duda sobre la clínica? Responde success si la solicitud principal quedó atendida (incluye ofrecer que la clínica le devuelva la llamada cuando no se pudo), failure si la llamada terminó sin atenderla, y unknown si el paciente no planteó ninguna solicitud.",
+          "create_agent_issue_on_failure": false,
+          "id": "solicitud_resuelta",
+          "llm": null,
+          "llm_billed": false,
+          "max_score": 100,
+          "name": "Solicitud resuelta",
+          "scope": "conversation",
+          "score_instructions": null,
+          "scoring_mode": "binary",
+          "type": "prompt",
+          "use_knowledge_base": false
+        }
+      ]
+    },
+    "platform_settings.summary_language": "es",
     "tags": [
       "dental",
       "demo"

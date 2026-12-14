@@ -78,6 +78,11 @@ class CallRecord(BaseModel):
     summary: str | None = None
     duration_secs: float | None = None
     data_collection: dict[str, Any] = Field(default_factory=dict)
+    # Campos de data collection del agente que se guardan en columnas propias.
+    call_reason: str | None = None
+    service: str | None = None
+    # Resultado por criterio de evaluación: {"solicitud_resuelta": {"result": "success", "rationale": "…"}}
+    evaluation: dict[str, Any] = Field(default_factory=dict)
 
 
 # --- Contratos de los tools ----------------------------------------------------
