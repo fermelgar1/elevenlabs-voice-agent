@@ -98,7 +98,10 @@ def call(conversation_id: str = "conv_abc", summary: str = "Agendó limpieza.") 
         call_successful="success",
         summary=summary,
         duration_secs=74.5,
-        data_collection={"motivo": {"value": "limpieza", "rationale": "lo pidió"}},
+        data_collection={"motivo_llamada": {"value": "agendar", "rationale": "lo pidió"}},
+        call_reason="agendar",
+        service="limpieza",
+        evaluation={"solicitud_resuelta": {"result": "success", "rationale": "Se agendó."}},
     )
 
 
@@ -154,3 +157,35 @@ def test_migration_3_indexes_and_purge_by_created_at(tmp_path: Path) -> None:
     assert asyncio.run(repo.purge_created_before(datetime(2020, 1, 1, tzinfo=UTC))) == 1
     assert asyncio.run(repo.get("OLD00001")) is None
     assert asyncio.run(repo.get(fresh.id)) == fresh
+
+
+def test_migration_4_adds_call_columns_and_lists_recent(tmp_path: Path) -> None:
+    """Una base en v3 con llamadas viejas se migra; las columnas nuevas quedan vacías."""
+    db = tmp_path / "a.db"
+    with sqlite3.connect(db) as conn:
+        conn.executescript(MIGRATIONS[0] + MIGRATIONS[1] + MIGRATIONS[2] + "PRAGMA user_version = 3;")
+        conn.execute(
+            "INSERT INTO calls (conversation_id, received_at, summary) VALUES ('conv_old', ?, 'vieja')",
+            (int(START.timestamp()) - 60,),
+        )
+    repo = SQLiteCallRepository(SQLiteDatabase(db))
+    old = asyncio.run(repo.get("conv_old"))
+    assert old is not None and (old.call_reason, old.service, old.evaluation) == (None, None, {})
+
+    asyncio.run(repo.add_if_absent(call()))
+    recent = asyncio.run(repo.list_recent(5))
+    assert [r.conversation_id for r in recent] == ["conv_abc", "conv_old"]
+    assert recent[0] == call()
+    assert [r.conversation_id for r in asyncio.run(repo.list_recent(1))] == ["conv_abc"]
+
+
+def test_recent_calls_script(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    from scripts.recent_calls import main
+
+    db = tmp_path / "a.db"
+    assert main(["--db", str(db)]) == 1
+    asyncio.run(SQLiteCallRepository(SQLiteDatabase(db)).add_if_absent(call()))
+    assert main(["--db", str(db), "-n", "3"]) == 0
+    out = capsys.readouterr().out
+    assert "motivo: agendar · servicio: limpieza · evaluación: solicitud_resuelta=success" in out
+    assert "Agendó limpieza." in out

@@ -16,6 +16,10 @@ class CallRepository(Protocol):
         ...
 
     async def get(self, conversation_id: str) -> CallRecord | None: ...
+    async def list_recent(self, limit: int) -> list[CallRecord]:
+        """Las últimas `limit` llamadas, de la más reciente a la más vieja."""
+        ...
+
     async def purge_received_before(self, cutoff: datetime) -> int:
         """Borra los registros recibidos antes de `cutoff`. Devuelve cuántos."""
         ...
@@ -36,6 +40,9 @@ class InMemoryCallRepository:
     async def get(self, conversation_id: str) -> CallRecord | None:
         return self._records.get(conversation_id)
 
+    async def list_recent(self, limit: int) -> list[CallRecord]:
+        return sorted(self._records.values(), key=lambda r: r.received_at, reverse=True)[:limit]
+
     async def purge_received_before(self, cutoff: datetime) -> int:
         async with self._lock:
             old = [k for k, r in self._records.items() if r.received_at < cutoff]
@@ -45,7 +52,8 @@ class InMemoryCallRepository:
 
 
 _COLUMNS = (
-    "conversation_id, agent_id, received_at, call_successful, summary, duration_secs, data_collection_json"
+    "conversation_id, agent_id, received_at, call_successful, summary, duration_secs,"
+    " data_collection_json, call_reason, service, evaluation_json"
 )
 
 
@@ -58,6 +66,9 @@ def _row_to_record(row: sqlite3.Row) -> CallRecord:
         summary=row["summary"],
         duration_secs=row["duration_secs"],
         data_collection=json.loads(row["data_collection_json"]),
+        call_reason=row["call_reason"],
+        service=row["service"],
+        evaluation=json.loads(row["evaluation_json"]),
     )
 
 
@@ -77,10 +88,11 @@ class SQLiteCallRepository:
     def _add_sync(self, r: CallRecord) -> tuple[CallRecord, bool]:
         with self._db.transaction() as conn:
             cursor = conn.execute(
-                f"INSERT OR IGNORE INTO calls ({_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                f"INSERT OR IGNORE INTO calls ({_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     r.conversation_id, r.agent_id, to_epoch(r.received_at), r.call_successful,
                     r.summary, r.duration_secs, json.dumps(r.data_collection, ensure_ascii=False),
+                    r.call_reason, r.service, json.dumps(r.evaluation, ensure_ascii=False),
                 ),
             )  # fmt: skip
             if cursor.rowcount == 1:
@@ -98,6 +110,16 @@ class SQLiteCallRepository:
 
     async def get(self, conversation_id: str) -> CallRecord | None:
         return await asyncio.to_thread(self._get_one, conversation_id)
+
+    def _list_recent_sync(self, limit: int) -> list[CallRecord]:
+        with self._db.connect() as conn:
+            rows = conn.execute(
+                f"SELECT {_COLUMNS} FROM calls ORDER BY received_at DESC, rowid DESC LIMIT ?", (limit,)
+            ).fetchall()
+        return [_row_to_record(row) for row in rows]
+
+    async def list_recent(self, limit: int) -> list[CallRecord]:
+        return await asyncio.to_thread(self._list_recent_sync, limit)
 
     def _purge_sync(self, cutoff: datetime) -> int:
         with self._db.transaction() as conn:

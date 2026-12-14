@@ -51,6 +51,12 @@ MIGRATIONS: list[str] = [
     CREATE INDEX idx_appointments_conversation ON appointments (conversation_id) WHERE status = 'booked';
     CREATE INDEX idx_appointments_created ON appointments (created_at);
     """,
+    # 4 — post-call: motivo y servicio (data collection) y resultado de la evaluación
+    """
+    ALTER TABLE calls ADD COLUMN call_reason TEXT;
+    ALTER TABLE calls ADD COLUMN service TEXT;
+    ALTER TABLE calls ADD COLUMN evaluation_json TEXT NOT NULL DEFAULT '{}';
+    """,
 ]
 
 

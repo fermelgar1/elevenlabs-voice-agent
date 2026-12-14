@@ -20,7 +20,25 @@ EVENT: dict[str, Any] = {
         "status": "done",
         "transcript": [{"role": "agent", "message": "Hola", "time_in_call_secs": 0}],
         "metadata": {"call_duration_secs": 74},
-        "analysis": {"call_successful": "success", "transcript_summary": "Agendó limpieza."},
+        "analysis": {
+            "call_successful": "success",
+            "transcript_summary": "Agendó limpieza.",
+            "evaluation_criteria_results": {
+                "solicitud_resuelta": {
+                    "criteria_id": "solicitud_resuelta",
+                    "result": "success",
+                    "rationale": "Se agendó la cita.",
+                }
+            },
+            "data_collection_results": {
+                "motivo_llamada": {
+                    "data_collection_id": "motivo_llamada",
+                    "value": "agendar",
+                    "rationale": "…",
+                },
+                "servicio": {"data_collection_id": "servicio", "value": " limpieza ", "rationale": "…"},
+            },
+        },
     },
 }
 
@@ -44,6 +62,21 @@ def test_post_call_stores_once(client: TestClient, container: Container) -> None
         "Agendó limpieza.",
         74,
     )
+    assert (record.call_reason, record.service) == ("agendar", "limpieza")
+    assert record.evaluation == {
+        "solicitud_resuelta": {"result": "success", "rationale": "Se agendó la cita."}
+    }
+    assert record.data_collection["motivo_llamada"]["value"] == "agendar"
+    assert asyncio.run(container.calls.recent(5)) == [record]
+
+
+def test_post_call_tolerates_missing_analysis_fields(client: TestClient, container: Container) -> None:
+    data = {**EVENT["data"], "conversation_id": "conv_min"}
+    data["analysis"] = {"data_collection_results": {"servicio": {"value": None}, "motivo_llamada": "raro"}}
+    assert post_signed(client, {**EVENT, "data": data}).status_code == 200
+    record = asyncio.run(container.calls.get("conv_min"))
+    assert record is not None
+    assert (record.call_reason, record.service, record.evaluation) == (None, None, {})
 
 
 def test_post_call_rejects_bad_signatures(client: TestClient) -> None:
