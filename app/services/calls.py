@@ -6,9 +6,10 @@ from typing import Any
 from app.adapters.calls import CallRepository
 from app.models import CallRecord
 
-# IDs de los campos de data collection y del criterio de evaluación definidos en `agent/agent.json`.
+# IDs de los campos de data collection definidos en `agent/agent.json`.
 REASON_FIELD = "motivo_llamada"
 SERVICE_FIELD = "servicio"
+NO_SERVICE = "ninguno"  # valor del enum de `servicio` cuando no se habló de ninguno
 
 
 def _collected_value(results: dict[str, Any], field: str) -> str | None:
@@ -50,7 +51,7 @@ class CallLog:
             duration_secs=metadata.get("call_duration_secs"),
             data_collection=collected,
             call_reason=_collected_value(collected, REASON_FIELD),
-            service=_collected_value(collected, SERVICE_FIELD),
+            service=None if (svc := _collected_value(collected, SERVICE_FIELD)) == NO_SERVICE else svc,
             evaluation=_evaluation(analysis.get("evaluation_criteria_results") or {}),
         )
         return await self.repo.add_if_absent(record)

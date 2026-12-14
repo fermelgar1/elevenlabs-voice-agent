@@ -2,7 +2,9 @@
 
     uv run python -m scripts.recent_calls [-n 10] [--db var/appointments.db]
 
-En Fly.io: `fly ssh console -C "python -m scripts.recent_calls"`.
+Abre la base en solo lectura: no migra ni crea archivos. En Fly.io, como el usuario `app`:
+    fly ssh console -C "setpriv --reuid=app --regid=app --init-groups \\
+        sh -c 'cd /app && python -m scripts.recent_calls'"
 """
 
 import argparse
@@ -39,7 +41,12 @@ def main(argv: list[str] | None = None) -> int:
     if not path.exists():
         print(f"No existe la base {path}")
         return 1
-    records = asyncio.run(SQLiteCallRepository(SQLiteDatabase(path)).list_recent(max(args.n, 1)))
+    try:
+        db = SQLiteDatabase(path, read_only=True)
+    except RuntimeError as exc:
+        print(f"No se puede leer {path}: {exc}")
+        return 1
+    records = asyncio.run(SQLiteCallRepository(db).list_recent(max(args.n, 1)))
     print("\n\n".join(render(r, settings.tz) for r in records) if records else "Sin llamadas registradas.")
     return 0
 

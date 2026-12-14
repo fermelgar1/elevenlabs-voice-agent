@@ -72,7 +72,9 @@ def test_post_call_stores_once(client: TestClient, container: Container) -> None
 
 def test_post_call_tolerates_missing_analysis_fields(client: TestClient, container: Container) -> None:
     data = {**EVENT["data"], "conversation_id": "conv_min"}
-    data["analysis"] = {"data_collection_results": {"servicio": {"value": None}, "motivo_llamada": "raro"}}
+    data["analysis"] = {
+        "data_collection_results": {"servicio": {"value": "ninguno"}, "motivo_llamada": "raro"}
+    }
     assert post_signed(client, {**EVENT, "data": data}).status_code == 200
     record = asyncio.run(container.calls.get("conv_min"))
     assert record is not None

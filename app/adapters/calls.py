@@ -41,7 +41,10 @@ class InMemoryCallRepository:
         return self._records.get(conversation_id)
 
     async def list_recent(self, limit: int) -> list[CallRecord]:
-        return sorted(self._records.values(), key=lambda r: r.received_at, reverse=True)[:limit]
+        async with self._lock:
+            # Más nueva primero; en empate gana la insertada después (igual que SQLite con rowid).
+            newest_first = list(reversed(self._records.values()))
+        return sorted(newest_first, key=lambda r: r.received_at, reverse=True)[:limit]
 
     async def purge_received_before(self, cutoff: datetime) -> int:
         async with self._lock:

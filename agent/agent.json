@@ -83,9 +83,16 @@
           }
         },
         "constant_value": "",
-        "description": "id del servicio de la clínica del que se habló (el mismo id que regresa clinic_info, p. ej. limpieza o urgencia). Vacío si no se mencionó ningún servicio.",
+        "description": "id del servicio de la clínica del que se habló (valoracion, limpieza, resina, blanqueamiento o urgencia). Usa ninguno si no se mencionó ningún servicio.",
         "dynamic_variable": "",
-        "enum": null,
+        "enum": [
+          "valoracion",
+          "limpieza",
+          "resina",
+          "blanqueamiento",
+          "urgencia",
+          "ninguno"
+        ],
         "is_omitted": false,
         "is_system_provided": false,
         "llm": null,

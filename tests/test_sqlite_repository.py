@@ -184,6 +184,13 @@ def test_recent_calls_script(tmp_path: Path, capsys: pytest.CaptureFixture[str])
 
     db = tmp_path / "a.db"
     assert main(["--db", str(db)]) == 1
+    # Base vieja: no la migra (solo lectura) y avisa.
+    with sqlite3.connect(db) as conn:
+        conn.executescript(MIGRATIONS[0] + "PRAGMA user_version = 1;")
+    assert main(["--db", str(db)]) == 1
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == 1
+    db.unlink()
     asyncio.run(SQLiteCallRepository(SQLiteDatabase(db)).add_if_absent(call()))
     assert main(["--db", str(db), "-n", "3"]) == 0
     out = capsys.readouterr().out
