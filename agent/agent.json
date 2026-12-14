@@ -1,0 +1,443 @@
+{
+  "agent_id": "agent_8001m991ge2rfpgbeayyxt1nhaxd",
+  "config": {
+    "conversation_config.agent.dynamic_variables": {
+      "dynamic_variable_placeholders": {}
+    },
+    "conversation_config.agent.first_message": "Hola, soy la recepcionista virtual de Clínica Dental Demo. Esto es una demostración: por favor no compartas datos reales, usa un nombre y un teléfono inventados. ¿En qué te puedo ayudar?",
+    "conversation_config.agent.language": "es",
+    "conversation_config.agent.prompt.llm": "deepseek-v41-flash",
+    "conversation_config.agent.prompt.temperature": 0.0,
+    "conversation_config.conversation.max_duration_seconds": 240,
+    "conversation_config.tts.model_id": "eleven_v4_turbo",
+    "conversation_config.tts.similarity_boost": 0.75,
+    "conversation_config.tts.speed": 1.0,
+    "conversation_config.tts.stability": 0.5,
+    "conversation_config.tts.voice_id": "Gv4qRuow0ThL6P26RNii",
+    "name": "Recepcionista Dental (demo)",
+    "platform_settings.auth": {
+      "allowlist": [
+        {
+          "hostname": "fernandomelgar.dev"
+        },
+        {
+          "hostname": "www.fernandomelgar.dev"
+        },
+        {
+          "hostname": "localhost"
+        }
+      ],
+      "enable_auth": false,
+      "require_origin_header": true,
+      "shareable_token": null
+    },
+    "platform_settings.call_limits": {
+      "agent_concurrency_limit": 2,
+      "bursting_enabled": false,
+      "daily_limit": 40
+    },
+    "tags": [
+      "dental",
+      "demo"
+    ]
+  },
+  "tools": [
+    {
+      "id": "tool_5001m991h0gkfwmt4796ccfz4gy5",
+      "tool_config": {
+        "api_schema": {
+          "auth_connection": null,
+          "auth_resolved_params": [],
+          "content_type": "application/json",
+          "kind": "webhook",
+          "method": "POST",
+          "mtls_auth_connection": null,
+          "mtls_on_token_request": false,
+          "path_params_schema": {},
+          "query_params_schema": null,
+          "request_body_schema": {
+            "description": "Datos de la cita",
+            "dynamic_variable": "",
+            "is_omitted": false,
+            "properties": {
+              "conversation_id": {
+                "allowed_values": null,
+                "allowed_values_dynamic_variable": "",
+                "constant_value": "",
+                "description": "",
+                "dynamic_variable": "system__conversation_id",
+                "enum": null,
+                "is_omitted": false,
+                "is_system_provided": false,
+                "type": "string"
+              },
+              "date": {
+                "allowed_values": null,
+                "allowed_values_dynamic_variable": "",
+                "constant_value": "",
+                "description": "Fecha en formato YYYY-MM-DD",
+                "dynamic_variable": "",
+                "enum": null,
+                "is_omitted": false,
+                "is_system_provided": false,
+                "type": "string"
+              },
+              "notes": {
+                "allowed_values": null,
+                "allowed_values_dynamic_variable": "",
+                "constant_value": "",
+                "description": "Notas opcionales: motivo de la visita o síntomas que mencione el paciente",
+                "dynamic_variable": "",
+                "enum": null,
+                "is_omitted": false,
+                "is_system_provided": false,
+                "type": "string"
+              },
+              "patient_name": {
+                "allowed_values": null,
+                "allowed_values_dynamic_variable": "",
+                "constant_value": "",
+                "description": "Nombre completo del paciente",
+                "dynamic_variable": "",
+                "enum": null,
+                "is_omitted": false,
+                "is_system_provided": false,
+                "type": "string"
+              },
+              "phone": {
+                "allowed_values": null,
+                "allowed_values_dynamic_variable": "",
+                "constant_value": "",
+                "description": "Teléfono del paciente, solo dígitos (con lada); por defecto el número desde el que llama",
+                "dynamic_variable": "",
+                "enum": null,
+                "is_omitted": false,
+                "is_system_provided": false,
+                "type": "string"
+              },
+              "service_id": {
+                "allowed_values": null,
+                "allowed_values_dynamic_variable": "",
+                "constant_value": "",
+                "description": "id exacto del servicio, tomado de clinic_info",
+                "dynamic_variable": "",
+                "enum": null,
+                "is_omitted": false,
+                "is_system_provided": false,
+                "type": "string"
+              },
+              "time": {
+                "allowed_values": null,
+                "allowed_values_dynamic_variable": "",
+                "constant_value": "",
+                "description": "Hora en formato HH:MM de 24 horas, uno de los horarios de check_availability",
+                "dynamic_variable": "",
+                "enum": null,
+                "is_omitted": false,
+                "is_system_provided": false,
+                "type": "string"
+              }
+            },
+            "required": [
+              "patient_name",
+              "phone",
+              "service_id",
+              "date",
+              "time",
+              "conversation_id"
+            ],
+            "type": "object"
+          },
+          "request_headers": {
+            "Authorization": {
+              "secret_id": "iEXOlU6qTpauDC0ETIaQ"
+            }
+          },
+          "response_body_schema": null,
+          "response_filter": null,
+          "url": "{BASE_URL}/tools/appointments"
+        },
+        "assignments": [],
+        "description": "Agenda una cita. Solo después de que el paciente confirme servicio, fecha y hora. Es seguro reintentar con los mismos datos.",
+        "disable_interruptions": false,
+        "dynamic_variables": {
+          "dynamic_variable_placeholders": {}
+        },
+        "execution_mode": "immediate",
+        "follow_redirects": false,
+        "follow_redirects_allowed_domains": [],
+        "force_pre_tool_speech": false,
+        "interruption_mode": "allow",
+        "name": "book_appointment",
+        "pre_tool_speech": "auto",
+        "response_timeout_secs": 10,
+        "tool_call_sound": null,
+        "tool_call_sound_behavior": "auto",
+        "tool_error_handling_mode": "auto",
+        "type": "webhook"
+      }
+    },
+    {
+      "id": "tool_3401m991h22fery9rz3vn5hawh4n",
+      "tool_config": {
+        "api_schema": {
+          "auth_connection": null,
+          "auth_resolved_params": [],
+          "content_type": "application/json",
+          "kind": "webhook",
+          "method": "POST",
+          "mtls_auth_connection": null,
+          "mtls_on_token_request": false,
+          "path_params_schema": {
+            "appointment_id": {
+              "allowed_values": null,
+              "allowed_values_dynamic_variable": "",
+              "constant_value": "",
+              "description": "Folio de la cita, tal como lo regresó find_appointments o book_appointment",
+              "dynamic_variable": "",
+              "enum": null,
+              "is_omitted": false,
+              "is_system_provided": false,
+              "type": "string"
+            }
+          },
+          "query_params_schema": null,
+          "request_body_schema": {
+            "description": "Verificación del paciente",
+            "dynamic_variable": "",
+            "is_omitted": false,
+            "properties": {
+              "phone": {
+                "allowed_values": null,
+                "allowed_values_dynamic_variable": "",
+                "constant_value": "",
+                "description": "Teléfono del paciente; debe coincidir con el de la cita",
+                "dynamic_variable": "",
+                "enum": null,
+                "is_omitted": false,
+                "is_system_provided": false,
+                "type": "string"
+              }
+            },
+            "required": [
+              "phone"
+            ],
+            "type": "object"
+          },
+          "request_headers": {
+            "Authorization": {
+              "secret_id": "iEXOlU6qTpauDC0ETIaQ"
+            }
+          },
+          "response_body_schema": null,
+          "response_filter": null,
+          "url": "{BASE_URL}/tools/appointments/{appointment_id}/cancel"
+        },
+        "assignments": [],
+        "description": "Cancela una cita con su folio; el teléfono debe coincidir con el de la cita.",
+        "disable_interruptions": false,
+        "dynamic_variables": {
+          "dynamic_variable_placeholders": {}
+        },
+        "execution_mode": "immediate",
+        "follow_redirects": false,
+        "follow_redirects_allowed_domains": [],
+        "force_pre_tool_speech": false,
+        "interruption_mode": "allow",
+        "name": "cancel_appointment",
+        "pre_tool_speech": "auto",
+        "response_timeout_secs": 10,
+        "tool_call_sound": null,
+        "tool_call_sound_behavior": "auto",
+        "tool_error_handling_mode": "auto",
+        "type": "webhook"
+      }
+    },
+    {
+      "id": "tool_5301m991gznreydbdh2kzkjbkta8",
+      "tool_config": {
+        "api_schema": {
+          "auth_connection": null,
+          "auth_resolved_params": [],
+          "content_type": "application/json",
+          "kind": "webhook",
+          "method": "GET",
+          "mtls_auth_connection": null,
+          "mtls_on_token_request": false,
+          "path_params_schema": {},
+          "query_params_schema": {
+            "properties": {
+              "after": {
+                "allowed_values": null,
+                "allowed_values_dynamic_variable": "",
+                "constant_value": "",
+                "description": "Opcional. HH:MM de 24 horas: solo regresa horarios posteriores. Úsalo con el último horario ofrecido para dar más opciones, o 14:00 si el paciente prefiere la tarde. Omítelo en la primera consulta.",
+                "dynamic_variable": "",
+                "enum": null,
+                "is_omitted": false,
+                "is_system_provided": false,
+                "type": "string"
+              },
+              "date": {
+                "allowed_values": null,
+                "allowed_values_dynamic_variable": "",
+                "constant_value": "",
+                "description": "Fecha en formato YYYY-MM-DD",
+                "dynamic_variable": "",
+                "enum": null,
+                "is_omitted": false,
+                "is_system_provided": false,
+                "type": "string"
+              },
+              "service_id": {
+                "allowed_values": null,
+                "allowed_values_dynamic_variable": "",
+                "constant_value": "",
+                "description": "id exacto del servicio, tomado de clinic_info",
+                "dynamic_variable": "",
+                "enum": null,
+                "is_omitted": false,
+                "is_system_provided": false,
+                "type": "string"
+              }
+            },
+            "required": [
+              "service_id",
+              "date"
+            ]
+          },
+          "request_body_schema": null,
+          "request_headers": {
+            "Authorization": {
+              "secret_id": "iEXOlU6qTpauDC0ETIaQ"
+            }
+          },
+          "response_body_schema": null,
+          "response_filter": null,
+          "url": "{BASE_URL}/tools/availability"
+        },
+        "assignments": [],
+        "description": "Hasta 3 horarios libres de un servicio en una fecha, con `label` listo para decir en voz alta. Si `has_more` es true y el paciente quiere otras opciones, vuelve a llamarla con `after` = el último horario ofrecido.",
+        "disable_interruptions": false,
+        "dynamic_variables": {
+          "dynamic_variable_placeholders": {}
+        },
+        "execution_mode": "immediate",
+        "follow_redirects": false,
+        "follow_redirects_allowed_domains": [],
+        "force_pre_tool_speech": false,
+        "interruption_mode": "allow",
+        "name": "check_availability",
+        "pre_tool_speech": "auto",
+        "response_timeout_secs": 10,
+        "tool_call_sound": null,
+        "tool_call_sound_behavior": "auto",
+        "tool_error_handling_mode": "auto",
+        "type": "webhook"
+      }
+    },
+    {
+      "id": "tool_5001m991gyywftjr9w677ytxds38",
+      "tool_config": {
+        "api_schema": {
+          "auth_connection": null,
+          "auth_resolved_params": [],
+          "content_type": "application/json",
+          "kind": "webhook",
+          "method": "GET",
+          "mtls_auth_connection": null,
+          "mtls_on_token_request": false,
+          "path_params_schema": {},
+          "query_params_schema": null,
+          "request_body_schema": null,
+          "request_headers": {
+            "Authorization": {
+              "secret_id": "iEXOlU6qTpauDC0ETIaQ"
+            }
+          },
+          "response_body_schema": null,
+          "response_filter": null,
+          "url": "{BASE_URL}/tools/clinic-info"
+        },
+        "assignments": [],
+        "description": "Horarios, dirección y lista de servicios con su id. Úsala antes de agendar para obtener el service_id.",
+        "disable_interruptions": false,
+        "dynamic_variables": {
+          "dynamic_variable_placeholders": {}
+        },
+        "execution_mode": "immediate",
+        "follow_redirects": false,
+        "follow_redirects_allowed_domains": [],
+        "force_pre_tool_speech": false,
+        "interruption_mode": "allow",
+        "name": "clinic_info",
+        "pre_tool_speech": "auto",
+        "response_timeout_secs": 10,
+        "tool_call_sound": null,
+        "tool_call_sound_behavior": "auto",
+        "tool_error_handling_mode": "auto",
+        "type": "webhook"
+      }
+    },
+    {
+      "id": "tool_2701m991h16jeyh9xgtpwbpzg2p7",
+      "tool_config": {
+        "api_schema": {
+          "auth_connection": null,
+          "auth_resolved_params": [],
+          "content_type": "application/json",
+          "kind": "webhook",
+          "method": "GET",
+          "mtls_auth_connection": null,
+          "mtls_on_token_request": false,
+          "path_params_schema": {},
+          "query_params_schema": {
+            "properties": {
+              "phone": {
+                "allowed_values": null,
+                "allowed_values_dynamic_variable": "",
+                "constant_value": "",
+                "description": "Teléfono del paciente, solo dígitos (con lada)",
+                "dynamic_variable": "",
+                "enum": null,
+                "is_omitted": false,
+                "is_system_provided": false,
+                "type": "string"
+              }
+            },
+            "required": [
+              "phone"
+            ]
+          },
+          "request_body_schema": null,
+          "request_headers": {
+            "Authorization": {
+              "secret_id": "iEXOlU6qTpauDC0ETIaQ"
+            }
+          },
+          "response_body_schema": null,
+          "response_filter": null,
+          "url": "{BASE_URL}/tools/appointments"
+        },
+        "assignments": [],
+        "description": "Citas próximas de un teléfono.",
+        "disable_interruptions": false,
+        "dynamic_variables": {
+          "dynamic_variable_placeholders": {}
+        },
+        "execution_mode": "immediate",
+        "follow_redirects": false,
+        "follow_redirects_allowed_domains": [],
+        "force_pre_tool_speech": false,
+        "interruption_mode": "allow",
+        "name": "find_appointments",
+        "pre_tool_speech": "auto",
+        "response_timeout_secs": 10,
+        "tool_call_sound": null,
+        "tool_call_sound_behavior": "auto",
+        "tool_error_handling_mode": "auto",
+        "type": "webhook"
+      }
+    }
+  ]
+}

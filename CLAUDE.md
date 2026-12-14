@@ -9,7 +9,7 @@ Agente de voz de ElevenLabs (Agents) que llama por webhook a un backend FastAPI 
 - Túnel para probar con el agente real: `cloudflared tunnel --url http://localhost:8000`
 - Deploy: Fly.io (`fly.toml`, `Dockerfile`, volumen en `/data`); `fly deploy`. CI despliega en push a `main` si existe el secret `FLY_API_TOKEN`.
 - **Checks** (los mismos que el CI en `.github/workflows/ci.yml`):
-  `uv run ruff check . && uv run ruff format --check . && uv run mypy app && uv run pytest -q`
+  `uv run ruff check . && uv run ruff format --check . && uv run mypy app scripts && uv run pytest -q`
 
 ## Arquitectura
 - `app/routers/` → `app/services/` → `app/adapters/`. Los routers solo validan y delegan; la lógica vive en services; los services dependen de `Protocol`s (`SchedulingRepository` en `adapters/scheduling.py`, `CallRepository` en `adapters/calls.py`), así que cambiar de almacenamiento no toca los endpoints.
@@ -19,14 +19,14 @@ Agente de voz de ElevenLabs (Agents) que llama por webhook a un backend FastAPI 
 - `adapters/http.py` — `ResilientClient`: timeout por intento, backoff exponencial con jitter, reintenta solo fallas transitorias.
 - `app/errors.py` — todo error sale como `{"ok": false, "error": {"code", "message", "retryable"}}` con status HTTP real (401/404/409/422/503/500).
 - `app/config.py` — settings por env (ver `.env.example`). `data/clinic.demo.json` = datos ficticios de la clínica.
-- `agent/system-prompt.es.md` (prompt del agente) y `agent/tools.md` (configuración de tools y webhooks en ElevenLabs).
+- `agent/system-prompt.es.md` (prompt), `agent/agent.json` (campos + tools) y `agent/tools.md` (doc); se sincronizan con ElevenLabs vía `uv run python -m scripts.agent_sync pull|push [--base-url] [--branch-id] [--dry-run]` (requiere `ELEVENLABS_API_KEY`).
 - Tests en `tests/` con `TestClient` (fixtures en `conftest.py`); `test_webhooks.py` valida la firma contra el SDK oficial `elevenlabs` (solo dev).
 
 ## Reglas
 - Ningún secreto en el repo (`.env` está ignorado; solo `.env.example` con valores vacíos).
 - Contratos de request/response siempre con modelos Pydantic (`app/models.py`); mypy en modo `strict`.
 - Cada tool regresa un `message` corto que el LLM pueda decir en voz alta tal cual (español de México, sin listas largas). Los mensajes de error también.
-- Si cambia una tool (ruta, parámetros o respuesta): actualizar también `agent/tools.md` y la tool en el agente de ElevenLabs (y el prompt si aplica).
+- Si cambia una tool (ruta, parámetros o respuesta): actualizar `agent/agent.json` y `agent/tools.md` (y el prompt si aplica) y correr `agent_sync push`.
 - Las búsquedas de citas nunca revelan datos de otros pacientes.
 
 ## Datos del agente (no son secretos)
